@@ -209,7 +209,9 @@ function render() {
   let votes = 0;
   for (const p of all) votes += p.votes;
   setNum('statPosts', all.length);
-  setNum('statVotes', votes);
+  // 공감이 아직 0이면 큰 '0' 대신 다음 할 일을 보여 줘요(사실 그대로, 숫자를 꾸미지 않음)
+  setNum('statVotes', votes > 0 ? votes : '첫 ❤️ 대기');
+  $('statVotesLabel').textContent = votes > 0 ? '받은 공감' : '마음에 드는 글에 눌러 주세요';
   $('stageCount').textContent = all.length;
   $('stageVotes').textContent = votes;
 

@@ -203,7 +203,7 @@ textarea:focus, input:focus { border-color: var(--accent); }
 .empty[hidden], .demo[hidden], .toast[hidden] { display: none; }
 
 /* ---------- 예시 미리보기(글이 적을 때만) ---------- */
-.demo { margin-top: 14px; border: 1px dashed rgba(124, 245, 192, .35); border-radius: 18px; padding: 12px; background: rgba(62, 207, 142, .04); }
+.demo { margin: 0 0 14px; border: 1px dashed rgba(124, 245, 192, .35); border-radius: 18px; padding: 12px; background: rgba(62, 207, 142, .04); }
 .demo-label { margin: 0 0 10px; font-size: 13px; color: var(--accent2); }
 .demo .post { opacity: .92; }
 .demo .heart { cursor: default; }
