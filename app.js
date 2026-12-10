@@ -289,12 +289,57 @@ function floatEmoji(e) {
   else el.addEventListener('animationend', () => el.remove(), { once: true });
 }
 
+// ---------- 박수 미터: 방 전체의 반응이 모여 게이지가 차오르고, 가만히 두면 서서히 식어요 ----------
+// 화면마다 받은 반응으로 각자 계산해요(서버 저장 없음). 꽉 차면 "ROOM ON FIRE!" 연출.
+const ENERGY_ADD = { '👏': 4, '🔥': 3, '😂': 2, '❤️': 2 };
+let energy = 0;
+let lastFire = 0;
+
+function meterLabel(v) {
+  if (v >= 99) return '🚀 ROOM ON FIRE!';
+  if (v >= 60) return '🔥 뜨거워요';
+  if (v >= 25) return '🙂 데워지는 중';
+  return '😴 조용…';
+}
+
+function drawMeter() {
+  const pct = Math.round(energy);
+  document.querySelectorAll('.meter').forEach((m) => {
+    m.style.setProperty('--p', pct + '%');
+    m.classList.toggle('hot', pct >= 60);
+    m.setAttribute('aria-valuenow', String(pct));
+  });
+  const label = meterLabel(energy);
+  document.querySelectorAll('.meter-label').forEach((l) => { if (l.textContent !== label) l.textContent = label; });
+}
+
+function roomOnFire() {
+  lastFire = Date.now();
+  toast('🔥 ROOM ON FIRE! 이 방 박수 미터가 꽉 찼어요 👏');
+  const st = $('stage');
+  st.classList.remove('fire'); void st.offsetWidth; st.classList.add('fire');
+  for (let i = 0; i < 14; i++) setTimeout(() => floatEmoji(i % 2 ? '🔥' : '👏'), i * 70);
+}
+
+function energize(e) {
+  energy = Math.min(100, energy + (ENERGY_ADD[e] || 0));
+  if (energy >= 100 && Date.now() - lastFire > 8000) roomOnFire();
+  drawMeter();
+}
+
+setInterval(() => {
+  if (energy <= 0) return;
+  energy = Math.max(0, energy * 0.98 - 0.15); // 1초에 약 10%씩 식어요
+  drawMeter();
+}, 200);
+
 function sendReaction(e) {
   const now = Date.now();
   while (sentAt.length && now - sentAt[0] > 1000) sentAt.shift();
   if (sentAt.length >= 5) return; // 1초에 5번 넘게는 안 보내요
   sentAt.push(now);
   floatEmoji(e); // 내 화면에는 바로
+  energize(e);
   if (roomCh) roomCh.send({ type: 'broadcast', event: 'react', payload: { e } }).catch(() => {});
 }
 
@@ -310,7 +355,12 @@ function connect() {
   // Broadcast: 반응 이모지를 다른 화면으로 바로 전달(저장 안 함)
   const ch = sb.channel('posts-' + ROOM, { config: { presence: { key: voterId }, broadcast: { self: false } } });
   roomCh = ch;
-  ch.on('broadcast', { event: 'react' }, (msg) => floatEmoji(msg && msg.payload && msg.payload.e))
+  ch.on('broadcast', { event: 'react' }, (msg) => {
+      const e = msg && msg.payload && msg.payload.e;
+      if (!REACTIONS.includes(e)) return;
+      floatEmoji(e);
+      energize(e);
+    })
     .on('presence', { event: 'sync' }, () => {
       const n = Math.max(1, Object.keys(ch.presenceState()).length);
       setNum('statViewers', n);

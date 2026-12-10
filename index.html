@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0b0f0d">
   <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="hero">
@@ -23,6 +23,7 @@
         <button type="button" data-e="🔥" aria-label="불꽃 보내기" title="불꽃">🔥</button>
         <button type="button" data-e="😂" aria-label="웃음 보내기" title="웃음">😂</button>
         <button type="button" data-e="❤️" aria-label="하트 보내기" title="하트">❤️</button>
+        <div class="meter mini" role="meter" aria-label="박수 미터 — 다 같이 누를수록 차올라요" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="meter-label">😴 조용…</span>
       </div>
       <button id="stageBtn" type="button" class="btn-stage">🖥️ 프로젝터용 무대 화면 <small>(큰 화면 + QR)</small></button>
     </div>
@@ -97,6 +98,12 @@
   <div id="stage" class="stage" hidden>
     <div class="stage-left">
       <h2>📣 지금 이 방의 응원·질문 TOP</h2>
+      <div class="stage-meter">
+        <span class="meter-title">👏 박수 미터</span>
+        <div class="meter big" role="meter" aria-label="박수 미터" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <span class="meter-label">😴 조용…</span>
+      </div>
+      <p class="meter-cta">휴대폰에서 👏 를 다 같이 눌러 게이지를 꽉 채워 보세요!</p>
       <ol id="stageList" class="stage-list"></ol>
       <p class="stage-hint">✕ 를 누르면 이 화면에서만 숨겨져요 (발표용)</p>
     </div>
@@ -112,6 +119,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
