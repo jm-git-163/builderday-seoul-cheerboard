@@ -301,6 +301,7 @@ $('reactBar').addEventListener('click', (ev) => {
   if (b) sendReaction(b.dataset.e);
 });
 
+let everLive = false; // 한 번이라도 실시간 연결에 성공했는지
 function connect() {
   const live = $('live');
   // Presence: 지금 이 방을 보고 있는 사람 수(브라우저마다 1명)
@@ -319,11 +320,14 @@ function connect() {
       (payload) => upsert(payload.new, false))
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {
+        everLive = true;
         live.classList.add('on');
         $('liveText').textContent = 'LIVE · 실시간 연결됨';
         ch.track({ at: new Date().toISOString() }).catch(() => {});
         load(); // 연결되는 사이에 올라온 글도 놓치지 않게 한 번 더
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        // 첫 연결 전에 한 번 끊기는 건 흔해요(자동으로 다시 붙어요) → 그땐 '연결 중'만 보여요
+        if (!everLive) return;
         live.classList.remove('on');
         $('liveText').textContent = 'LIVE 다시 연결 중…';
       }
