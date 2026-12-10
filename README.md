@@ -11,6 +11,10 @@ Built during **Supabase Builder Day × Devin: Seoul** (2026-12-10), in 90 minute
 - 누가 글을 올리면 **새로고침 없이** 모든 사람 화면에 바로 나타나요(Supabase Realtime).
 - ❤️ **공감**은 한 글에 한 사람 한 번. 공감순으로 🥇🥈🥉가 붙어요.
 - 🖥️ **무대 모드**: 큰 화면에 TOP 6 + 참여용 QR코드 + 최신 글 띠가 흘러요. (`?stage=1`로 바로 열 수 있어요)
+- 🥇 **순위가 바뀌면** 카드가 미끄러지듯 자리를 바꾸고(FLIP 애니메이션) "새 1위!" 알림이 떠요.
+- 👀 **지금 보는 사람 수**: 이 방을 열어 둔 브라우저 수를 실시간으로 세요(Realtime Presence).
+- 🙈 **발표용 숨기기**: 무대 화면에서 ✕를 누르면 그 글이 *그 기기에서만* 숨겨져요(서버 데이터는 그대로).
+- 글이 3개보다 적을 때만 **'예시' 표시가 붙은 미리보기 애니메이션**이 보여요. 서버에는 저장되지 않고, 숫자에도 더해지지 않아요.
 - 방 나누기: `?room=이름` (기본 `seoul`)
 
 ## Supabase features used
@@ -19,6 +23,7 @@ Built during **Supabase Builder Day × Devin: Seoul** (2026-12-10), in 90 minute
 |---|---|
 | **Database** | `posts`(글), `post_votes`(공감) 테이블 + RLS 보안 규칙 + `upvote()` 함수 |
 | **Realtime** | `postgres_changes`로 새 글(INSERT)·공감 수 변화(UPDATE)를 모든 화면에 즉시 반영 |
+| **Realtime Presence** | 같은 채널에서 `track()`으로 지금 이 방을 보는 사람 수를 셈 |
 
 스키마 전체: [`supabase/migrations/20261210103000_cheerboard_schema.sql`](supabase/migrations/20261210103000_cheerboard_schema.sql)
 

@@ -50,6 +50,14 @@ const state = {
 };
 const saveVoted = () => localStorage.setItem(votedKey, JSON.stringify([...state.voted]));
 
+// 무대 화면에서 "이 기기에서만" 숨긴 글(발표 중 부적절한 글 대비)
+const hiddenKey = 'cheerboard:hidden:' + ROOM;
+const hidden = new Set(safeParse(localStorage.getItem(hiddenKey), []));
+const saveHidden = () => localStorage.setItem(hiddenKey, JSON.stringify([...hidden]));
+let leaderId = null;    // 지금 1위 글
+let loadedOnce = false; // 처음 불러올 때는 '새 1위' 알림을 띄우지 않음
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // ---------- 화면 그리기 ----------
 const KIND_LABEL = { cheer: '💪 응원', question: '🙋 질문' };
 const KIND_ICON = { cheer: '💪', question: '🙋' };
@@ -68,15 +76,22 @@ function timeAgo(iso) {
 const byNew = (a, b) => new Date(b.created_at) - new Date(a.created_at);
 const byTop = (a, b) => (b.votes - a.votes) || byNew(a, b);
 
+function allPosts() {
+  return [...state.posts.values()].filter((p) => !hidden.has(p.id));
+}
+
 function visiblePosts() {
-  let arr = [...state.posts.values()];
+  let arr = allPosts();
   if (state.filter !== 'all') arr = arr.filter((p) => p.kind === state.filter);
   return arr.sort(state.sort === 'top' ? byTop : byNew);
 }
 
 function postEl(p, i) {
   const li = document.createElement('li');
-  li.className = 'post' + (state.fresh.has(p.id) ? ' pop' : '');
+  li.className = 'post' + (state.fresh.has(p.id) ? ' pop' : '')
+    + (state.sort === 'top' && i === 0 && p.votes > 0 ? ' crown' : '')
+    + (state.crowned === p.id ? ' lead1' : '');
+  li.dataset.id = p.id;
 
   const medal = document.createElement('div');
   medal.className = 'medal';
@@ -117,17 +132,88 @@ function postEl(p, i) {
   return li;
 }
 
+// FLIP: 바뀌기 전 위치를 기억했다가, 새 위치로 미끄러지듯 옮겨요(순위가 바뀌는 게 눈에 보이게)
+function flip(container, build) {
+  const before = new Map();
+  if (!reduceMotion) {
+    container.querySelectorAll('[data-id]').forEach((el) => before.set(el.dataset.id, el.getBoundingClientRect().top));
+  }
+  build();
+  if (reduceMotion) return;
+  container.querySelectorAll('[data-id]').forEach((el) => {
+    const top = before.get(el.dataset.id);
+    if (top == null) return;
+    const dy = top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 2) return;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+      { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+}
+
+function setNum(id, value) {
+  const el = $(id);
+  const v = String(value);
+  if (el.textContent === v) return;
+  el.textContent = v;
+  if (loadedOnce && !reduceMotion) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+}
+
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+function checkLeader() {
+  const top = allPosts().sort(byTop)[0];
+  const id = top && top.votes > 0 ? top.id : null;
+  if (id && id !== leaderId && loadedOnce) {
+    const short = top.body.length > 28 ? top.body.slice(0, 28) + '…' : top.body;
+    toast(`🥇 새 1위! “${short}” ❤️ ${top.votes}`);
+    state.crowned = id;
+    setTimeout(() => { if (state.crowned === id) { state.crowned = null; } }, 1300);
+  }
+  leaderId = id;
+}
+
+function tickerText(limit) {
+  return allPosts().sort(byNew).slice(0, limit)
+    .map((p) => `${KIND_ICON[p.kind] || ''} ${p.body} — ${p.nickname || '익명'}`)
+    .join('      ·      ');
+}
+function setTicker(el, text) {
+  if (el.dataset.src === text) return;
+  el.dataset.src = text;
+  // 끊김 없이 흐르게: 한 바퀴 분량을 충분히 길게 만들고 두 번 이어 붙여요(절반만큼 움직이면 처음과 똑같은 모습)
+  const SEP = '      ·      ';
+  let unit = text + SEP;
+  while (unit.length < 140) unit += text + SEP;
+  el.textContent = unit + unit;
+  // 글 길이에 맞춰 속도를 일정하게(너무 빠르거나 느리지 않게)
+  el.style.animationDuration = Math.max(12, Math.round(unit.length * 0.2)) + 's';
+}
+
 function render() {
+  checkLeader();
   const arr = visiblePosts();
-  $('feed').replaceChildren(...arr.map(postEl));
-  $('empty').hidden = arr.length > 0;
+  flip($('feed'), () => $('feed').replaceChildren(...arr.map(postEl)));
+
+  const all = allPosts();
+  $('empty').hidden = arr.length > 0 || all.length === 0;
+  toggleDemo(all.length < 3);
 
   let votes = 0;
-  for (const p of state.posts.values()) votes += p.votes;
-  $('statPosts').textContent = state.posts.size;
-  $('statVotes').textContent = votes;
-  $('stageCount').textContent = state.posts.size;
+  for (const p of all) votes += p.votes;
+  setNum('statPosts', all.length);
+  setNum('statVotes', votes);
+  $('stageCount').textContent = all.length;
   $('stageVotes').textContent = votes;
+
+  setTicker($('mainTicker'), tickerText(10) || '📣 QR 찍고 한 줄 남기면 여기로 흘러가요 · Drop a line and it streams here, live');
 
   if (!$('stage').hidden) renderStage();
 }
@@ -176,11 +262,18 @@ async function load() {
   }
   for (const row of data) state.posts.set(row.id, row);
   render();
+  loadedOnce = true;
 }
 
 function connect() {
   const live = $('live');
-  sb.channel('posts-' + ROOM)
+  // Presence: 지금 이 방을 보고 있는 사람 수(브라우저마다 1명)
+  const ch = sb.channel('posts-' + ROOM, { config: { presence: { key: voterId } } });
+  ch.on('presence', { event: 'sync' }, () => {
+      const n = Math.max(1, Object.keys(ch.presenceState()).length);
+      setNum('statViewers', n);
+      $('stageViewers').textContent = n;
+    })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts', filter: 'room=eq.' + ROOM },
       (payload) => upsert(payload.new, true))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'room=eq.' + ROOM },
@@ -188,11 +281,12 @@ function connect() {
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         live.classList.add('on');
-        $('liveText').textContent = '실시간 연결됨 · LIVE';
+        $('liveText').textContent = 'LIVE · 실시간 연결됨';
+        ch.track({ at: new Date().toISOString() }).catch(() => {});
         load(); // 연결되는 사이에 올라온 글도 놓치지 않게 한 번 더
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         live.classList.remove('on');
-        $('liveText').textContent = '다시 연결 중…';
+        $('liveText').textContent = 'LIVE 다시 연결 중…';
       }
     });
 }
@@ -306,9 +400,10 @@ function joinUrl() {
 }
 
 function renderStage() {
-  const top = [...state.posts.values()].sort(byTop).slice(0, 6);
+  const top = allPosts().sort(byTop).slice(0, 6);
   const items = top.map((p, i) => {
     const li = document.createElement('li');
+    li.dataset.id = p.id;
     const m = document.createElement('span');
     m.className = 'medal';
     m.textContent = p.votes > 0 && i < 3 ? MEDALS[i] : String(i + 1);
@@ -321,7 +416,14 @@ function renderStage() {
     const v = document.createElement('span');
     v.className = 'sv';
     v.textContent = '❤️ ' + p.votes;
-    li.append(m, t, v);
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'hide';
+    x.textContent = '✕';
+    x.title = '이 화면에서만 숨기기';
+    x.setAttribute('aria-label', '이 글을 이 화면에서만 숨기기');
+    x.addEventListener('click', () => { hidden.add(p.id); saveHidden(); render(); });
+    li.append(m, t, v, x);
     return li;
   });
   if (!items.length) {
@@ -329,14 +431,8 @@ function renderStage() {
     li.textContent = 'QR을 찍고 첫 한 줄을 남겨 주세요! ✨';
     items.push(li);
   }
-  $('stageList').replaceChildren(...items);
-
-  const latest = [...state.posts.values()].sort(byNew).slice(0, 8)
-    .map((p) => `${KIND_ICON[p.kind] || ''} ${p.body} — ${p.nickname || '익명'}`)
-    .join('      ·      ');
-  const tick = $('tickerText');
-  const text = latest || '📣 지금 이 방의 응원·질문판 — QR 찍고 한 줄 남기기';
-  if (tick.textContent !== text) tick.textContent = text;
+  flip($('stageList'), () => $('stageList').replaceChildren(...items));
+  setTicker($('tickerText'), tickerText(8) || '📣 지금 이 방의 응원·질문판 — QR 찍고 한 줄 남기기');
 }
 
 function openStage() {
@@ -365,8 +461,87 @@ $('stageBtn').addEventListener('click', openStage);
 $('stageClose').addEventListener('click', closeStage);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('stage').hidden) closeStage(); });
 
+// ---------- 예시 미리보기(실제 글이 3개 미만일 때만, '예시' 표시) ----------
+// 실제 데이터처럼 꾸미지 않고, 이 앱이 어떻게 움직이는지만 보여 줘요. 서버에 아무것도 저장하지 않아요.
+const DEMO = [
+  { id: 'd1', kind: 'cheer', nickname: '예시 판다', body: '다들 90분 화이팅! 🔥', votes: 2 },
+  { id: 'd2', kind: 'question', nickname: '예시 수달', body: 'Realtime은 어디서 켜요?', votes: 1 },
+  { id: 'd3', kind: 'cheer', nickname: '예시 펭귄', body: '옆자리 분 데모 너무 멋져요 👏', votes: 0 },
+];
+let demoTimer = 0;
+let demoStep = 0;
+let demoItems = [];
+
+function demoCard(p, i) {
+  const li = document.createElement('li');
+  li.className = 'post' + (p.pop ? ' pop' : '') + (i === 0 && p.votes > 0 ? ' crown' : '') + (p.lead ? ' lead1' : '');
+  li.dataset.id = p.id;
+  const medal = document.createElement('div');
+  medal.className = 'medal';
+  medal.textContent = p.votes > 0 && i < 3 ? MEDALS[i] : '';
+  const body = document.createElement('div');
+  body.className = 'pbody';
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const badge = document.createElement('span');
+  badge.className = 'badge ' + p.kind;
+  badge.textContent = KIND_LABEL[p.kind];
+  const who = document.createElement('span');
+  who.textContent = p.nickname + ' · 예시';
+  meta.append(badge, who);
+  const text = document.createElement('p');
+  text.className = 'ptext';
+  text.textContent = p.body;
+  body.append(meta, text);
+  const heart = document.createElement('div');
+  heart.className = 'heart' + (p.bump ? ' on bump' : '');
+  heart.setAttribute('aria-hidden', 'true');
+  const h = document.createElement('span');
+  h.className = 'h';
+  h.textContent = '❤️';
+  const n = document.createElement('b');
+  n.textContent = p.votes;
+  heart.append(h, n);
+  li.append(medal, body, heart);
+  return li;
+}
+
+function demoRender() {
+  const list = $('demoList');
+  const sorted = [...demoItems].sort((a, b) => b.votes - a.votes);
+  flip(list, () => list.replaceChildren(...sorted.map(demoCard)));
+  demoItems.forEach((p) => { p.pop = false; p.bump = false; p.lead = false; });
+}
+
+function demoTick() {
+  // 0~2: 글이 하나씩 '툭' 등장 → 3~5: 공감이 쌓여 순위가 바뀜 → 잠깐 쉬고 처음부터
+  const s = demoStep % 9;
+  if (s === 0) demoItems = [];
+  if (s <= 2) demoItems.push({ ...DEMO[s], pop: true });
+  if (s >= 3 && s <= 5) {
+    const q = demoItems.find((p) => p.id === 'd2');
+    const before = [...demoItems].sort((a, b) => b.votes - a.votes)[0].id;
+    q.votes += 1; q.bump = true;
+    const after = [...demoItems].sort((a, b) => b.votes - a.votes)[0].id;
+    if (before !== after) q.lead = true;
+  }
+  if (s <= 5) demoRender();
+  demoStep += 1;
+}
+
+function toggleDemo(show) {
+  $('demo').hidden = !show;
+  if (show && !demoTimer) {
+    demoStep = 0;
+    demoTick();
+    demoTimer = setInterval(demoTick, 1300);
+  } else if (!show && demoTimer) {
+    clearInterval(demoTimer);
+    demoTimer = 0;
+  }
+}
+
 // ---------- 시작 ----------
-$('statRoom').textContent = ROOM;
 setInterval(scheduleRender, 30000); // "3분 전" 같은 시간 표시 새로 고침
 load();
 connect();
