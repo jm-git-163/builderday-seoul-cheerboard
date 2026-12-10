@@ -474,18 +474,22 @@ function renderStage() {
   setTicker($('tickerText'), tickerText(8) || '📣 지금 이 방의 응원·질문판 — QR 찍고 한 줄 남기기');
 }
 
-function openStage() {
-  const url = joinUrl();
-  $('qrUrl').textContent = url.replace(/^https?:\/\//, '');
+function drawQr(el, url) {
   try {
     const qr = window.qrcode(0, 'M');
     qr.addData(url);
     qr.make();
-    $('qr').innerHTML = qr.createSvgTag(8, 0);
+    el.innerHTML = qr.createSvgTag(8, 0); // 라이브러리가 만든 SVG(주소만 들어감)
   } catch (err) {
     console.error(err);
-    $('qr').textContent = 'QR을 만들지 못했어요';
+    el.textContent = 'QR을 만들지 못했어요';
   }
+}
+
+function openStage() {
+  const url = joinUrl();
+  $('qrUrl').textContent = url.replace(/^https?:\/\//, '');
+  drawQr($('qr'), url);
   $('stage').hidden = false;
   renderStage();
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -581,6 +585,7 @@ function toggleDemo(show) {
 }
 
 // ---------- 시작 ----------
+drawQr($('heroQr'), joinUrl()); // 첫 화면 오른쪽 참여 QR(넓은 화면에서만 보여요)
 setInterval(scheduleRender, 30000); // "3분 전" 같은 시간 표시 새로 고침
 load();
 connect();

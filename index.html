@@ -10,10 +10,11 @@
   <meta name="theme-color" content="#0b0f0d">
   <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="hero">
+   <div class="hero-main">
     <div class="hero-top">
       <div class="live-pill" id="live"><span class="dot"></span><span id="liveText">LIVE 연결 중…</span></div>
       <div class="react-bar" id="reactBar" role="group" aria-label="실시간 반응 보내기 — 누르면 이 방 모든 화면에 이모지가 떠올라요">
@@ -33,6 +34,11 @@
       <div><b id="statVotes">0</b><span>받은 공감</span></div>
       <div class="viewers"><b id="statViewers">1</b><span>지금 보는 사람</span></div>
     </div>
+   </div>
+    <aside class="hero-qr" aria-label="참여용 QR 코드">
+      <div id="heroQr" class="qr-mini"></div>
+      <p>📱 찍고 바로 참여<br><small>Scan to join · 로그인 없음</small></p>
+    </aside>
   </header>
 
   <div class="ticker main-ticker" aria-hidden="true"><span id="mainTicker"></span></div>
@@ -106,6 +112,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
