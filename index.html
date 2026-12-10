@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>📣 응원·질문판 — 지금 이 방의 한 줄 | Live Cheer &amp; Q Board</title>
+  <meta name="description" content="QR 찍고 한 줄 남기면 이 방 모두의 화면에 바로 떠요. 공감을 많이 받은 응원·질문이 맨 위로 올라가요. A realtime cheer & question board for the room, built with Supabase Database + Realtime.">
+  <meta property="og:title" content="📣 응원·질문판 — 지금 이 방의 한 줄">
+  <meta property="og:description" content="QR 찍고 한 줄 남기면 모두의 화면에 바로. 공감 많은 글이 맨 위로.">
+  <meta name="theme-color" content="#0b0f0d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📣%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="live-pill" id="live"><span class="dot"></span><span id="liveText">연결 중…</span></div>
+    <h1>📣 지금 이 방의<br><span class="accent">응원·질문판</span></h1>
+    <p class="lead">QR 찍고 한 줄 남기면, 이 방 모두의 화면에 <b>바로</b> 떠요.<br>공감 ❤️을 많이 받은 글이 맨 위로 올라가요.</p>
+    <p class="lead-en">Drop one line — it pops up on everyone's screen instantly. The most-loved rises to the top.</p>
+    <div class="stats">
+      <div><b id="statPosts">0</b><span>올라온 글</span></div>
+      <div><b id="statVotes">0</b><span>받은 공감</span></div>
+      <div><b id="statRoom">seoul</b><span>방 이름</span></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="composer" class="card composer" autocomplete="off">
+      <div class="kind-toggle" role="radiogroup" aria-label="글 종류">
+        <button type="button" class="kind on" data-kind="cheer" role="radio" aria-checked="true">💪 응원</button>
+        <button type="button" class="kind" data-kind="question" role="radio" aria-checked="false">🙋 질문</button>
+      </div>
+      <textarea id="body" maxlength="140" rows="2" placeholder="예) 다들 90분 화이팅! 🔥" aria-label="한 줄 쓰기"></textarea>
+      <div class="row">
+        <input id="nickname" maxlength="20" placeholder="닉네임 (안 써도 돼요)" aria-label="닉네임">
+        <span class="count"><span id="count">0</span>/140</span>
+        <button id="send" type="submit" class="btn-primary">올리기</button>
+      </div>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="toolbar">
+      <div class="seg" id="sortSeg" aria-label="정렬">
+        <button type="button" data-sort="top" class="on">🔥 공감순</button>
+        <button type="button" data-sort="new">🆕 최신순</button>
+      </div>
+      <div class="seg" id="filterSeg" aria-label="보기">
+        <button type="button" data-filter="all" class="on">전체</button>
+        <button type="button" data-filter="cheer">💪 응원</button>
+        <button type="button" data-filter="question">🙋 질문</button>
+      </div>
+      <button id="stageBtn" type="button" class="btn-ghost">🖥️ 무대 모드</button>
+    </div>
+
+    <ol id="feed" class="feed"></ol>
+    <p id="empty" class="empty">아직 글이 없어요. 첫 번째 한 줄을 남겨 주세요! ✨</p>
+
+    <section class="howto card">
+      <h2>어떻게 써요?</h2>
+      <ol>
+        <li>휴대폰 카메라로 <b>무대 화면의 QR</b>을 찍어요.</li>
+        <li>💪 응원 또는 🙋 질문을 골라 <b>한 줄</b> 써요.</li>
+        <li>마음에 드는 글에 <b>❤️ 공감</b>을 눌러요. 많이 받은 글이 맨 위로!</li>
+      </ol>
+      <p class="tech">Built with Supabase <b>Database</b> + <b>Realtime</b> · 로그인 없이 바로 참여 · 공감은 한 글에 한 번</p>
+    </section>
+  </main>
+
+  <div id="stage" class="stage" hidden>
+    <div class="stage-left">
+      <h2>📣 지금 이 방의 응원·질문 TOP</h2>
+      <ol id="stageList" class="stage-list"></ol>
+    </div>
+    <aside class="stage-right">
+      <div id="qr" class="qr"></div>
+      <p class="qr-cap">QR 찍고<br>한 줄 남기기</p>
+      <p class="qr-url" id="qrUrl"></p>
+      <div class="stage-stats"><b id="stageCount">0</b> 글 · <b id="stageVotes">0</b> 공감</div>
+      <button id="stageClose" type="button" class="btn-ghost">닫기 (Esc)</button>
+    </aside>
+    <div class="ticker"><span id="tickerText"></span></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
