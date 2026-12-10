@@ -43,6 +43,27 @@ button { font: inherit; }
   box-shadow: 0 6px 24px rgba(62, 207, 142, .35);
 }
 .btn-stage small { font-weight: 600; opacity: .75; }
+.react-bar { display: flex; align-items: center; gap: 6px; }
+.react-label { font-size: 13px; color: var(--muted); margin-right: 2px; }
+.react-bar button {
+  width: 42px; height: 38px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel); font-size: 20px; line-height: 1; cursor: pointer; transition: transform .1s;
+}
+.react-bar button:hover { border-color: var(--accent); }
+.react-bar button:active { transform: scale(.88); }
+.floats { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.float {
+  position: absolute; bottom: -64px; line-height: 1;
+  animation: floatUp var(--dur, 2.6s) cubic-bezier(.2,.7,.3,1) forwards;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35));
+}
+@keyframes floatUp {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), -78vh) scale(1.15); opacity: 0; }
+}
+.float.still { bottom: 18vh; animation: none; }
+@media (max-width: 480px) { .react-label { display: none; } .react-bar button { width: 38px; } }
 
 .live-pill {
   display: inline-flex; align-items: center; gap: 8px;

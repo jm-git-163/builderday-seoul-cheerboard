@@ -265,11 +265,50 @@ async function load() {
   loadedOnce = true;
 }
 
+// ---------- 실시간 반응(Broadcast: 데이터베이스에 저장하지 않고 화면끼리 바로 전달) ----------
+const REACTIONS = ['👏', '🔥', '😂', '❤️'];
+let roomCh = null;
+const sentAt = [];   // 최근 1초 동안 보낸 시각(도배 방지: 1초에 5번까지)
+const MAX_FLOATS = 40;
+
+function floatEmoji(e) {
+  if (!REACTIONS.includes(e)) return; // 정해진 이모지 말고는 화면에 안 그려요
+  const layer = $('floats');
+  if (layer.childElementCount >= MAX_FLOATS) return;
+  const el = document.createElement('span');
+  el.className = 'float' + (reduceMotion ? ' still' : '');
+  el.textContent = e;
+  el.style.left = (6 + Math.random() * 88) + '%';
+  el.style.fontSize = (30 + Math.random() * 18) + 'px';
+  el.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 120) + 'px');
+  el.style.setProperty('--dur', (2.2 + Math.random() * 1.0).toFixed(2) + 's');
+  layer.appendChild(el);
+  if (reduceMotion) setTimeout(() => el.remove(), 1200);
+  else el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+function sendReaction(e) {
+  const now = Date.now();
+  while (sentAt.length && now - sentAt[0] > 1000) sentAt.shift();
+  if (sentAt.length >= 5) return; // 1초에 5번 넘게는 안 보내요
+  sentAt.push(now);
+  floatEmoji(e); // 내 화면에는 바로
+  if (roomCh) roomCh.send({ type: 'broadcast', event: 'react', payload: { e } }).catch(() => {});
+}
+
+$('reactBar').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-e]');
+  if (b) sendReaction(b.dataset.e);
+});
+
 function connect() {
   const live = $('live');
   // Presence: 지금 이 방을 보고 있는 사람 수(브라우저마다 1명)
-  const ch = sb.channel('posts-' + ROOM, { config: { presence: { key: voterId } } });
-  ch.on('presence', { event: 'sync' }, () => {
+  // Broadcast: 반응 이모지를 다른 화면으로 바로 전달(저장 안 함)
+  const ch = sb.channel('posts-' + ROOM, { config: { presence: { key: voterId }, broadcast: { self: false } } });
+  roomCh = ch;
+  ch.on('broadcast', { event: 'react' }, (msg) => floatEmoji(msg && msg.payload && msg.payload.e))
+    .on('presence', { event: 'sync' }, () => {
       const n = Math.max(1, Object.keys(ch.presenceState()).length);
       setNum('statViewers', n);
       $('stageViewers').textContent = n;

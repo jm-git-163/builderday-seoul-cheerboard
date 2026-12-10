@@ -10,12 +10,19 @@
   <meta name="theme-color" content="#0b0f0d">
   <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="hero">
     <div class="hero-top">
       <div class="live-pill" id="live"><span class="dot"></span><span id="liveText">LIVE 연결 중…</span></div>
+      <div class="react-bar" id="reactBar" role="group" aria-label="실시간 반응 보내기 — 누르면 이 방 모든 화면에 이모지가 떠올라요">
+        <span class="react-label">반응</span>
+        <button type="button" data-e="👏" aria-label="박수 보내기" title="박수">👏</button>
+        <button type="button" data-e="🔥" aria-label="불꽃 보내기" title="불꽃">🔥</button>
+        <button type="button" data-e="😂" aria-label="웃음 보내기" title="웃음">😂</button>
+        <button type="button" data-e="❤️" aria-label="하트 보내기" title="하트">❤️</button>
+      </div>
       <button id="stageBtn" type="button" class="btn-stage">🖥️ 무대 화면 열기 <small>(큰 화면 + QR)</small></button>
     </div>
     <h1>📣 지금 이 방의 <span class="accent">응원·질문판</span></h1>
@@ -74,11 +81,12 @@
         <li>💪 응원 또는 🙋 질문을 골라 <b>한 줄</b> 써요.</li>
         <li>마음에 드는 글에 <b>❤️ 공감</b>을 눌러요. 많이 받은 글이 🥇로!</li>
       </ol>
-      <p class="tech">Built with Supabase <b>Database</b> (RLS + RPC) + <b>Realtime</b> (Postgres Changes + Presence) · 로그인 없이 바로 참여 · 공감은 한 글에 한 번</p>
+      <p class="tech">Built with Supabase <b>Database</b> (RLS + RPC) + <b>Realtime</b> (Postgres Changes + Presence + Broadcast) · 로그인 없이 바로 참여 · 공감은 한 글에 한 번</p>
     </section>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="floats" class="floats" aria-hidden="true"></div>
 
   <div id="stage" class="stage" hidden>
     <div class="stage-left">
@@ -98,6 +106,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
